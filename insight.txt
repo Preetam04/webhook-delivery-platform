@@ -1,0 +1,8 @@
+So do one thing, register a tunnel on cloudflare or ngrok so that your can simulate recieving a event 
+
+/hook/event(post req) --> tunnnel --> the tunnel will send a event to out platfrom -> we fruther fan it out to all the actions the event has subscribed to
+
+A tunnel is a program that give a specific port a https address
+
+so no tunnel right now because it' no use for our use case 
+yess it will be important if event are coming from external services like(github etc)
