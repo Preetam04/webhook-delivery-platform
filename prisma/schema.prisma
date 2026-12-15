@@ -20,6 +20,13 @@ model Event {
   created_At DateTime @default(now())
 }
 
+model Endpoints { 
+  id String @id @default(uuid())
+  name String
+  url String @unique
+  createdAt DateTime @default(now())
+}
+
 
 
 enum Status {
