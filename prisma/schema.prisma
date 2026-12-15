@@ -20,14 +20,23 @@ model Event {
   created_At DateTime @default(now())
 }
 
-model Endpoints { 
+model Endpoint { 
   id String @id @default(uuid())
   name String
   url String @unique
   createdAt DateTime @default(now())
+  subscription Subscription[]
 }
 
+model Subscription {
+  id String @id @default(uuid())
+  eventType String
+  endpointId String
+  endpoint Endpoint @relation(fields: [endpointId], references: [id])
+  createdAt DateTime @default(now())
 
+  @@unique(fields: [endpointId, eventType])
+}
 
 enum Status {
   PENDING @map("pending")

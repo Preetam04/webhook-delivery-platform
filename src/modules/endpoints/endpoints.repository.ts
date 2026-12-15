@@ -2,7 +2,7 @@ import { prisma } from "../../infrastructure/prisma/prisma-client";
 import { AppError } from "../../utils/app-error";
 
 async function registerEndpoint(name: string, url: string) {
-  const endpointExists = await prisma.endpoints.findFirst({
+  const endpointExists = await prisma.endpoint.findFirst({
     where: {
       url,
     },
@@ -12,7 +12,7 @@ async function registerEndpoint(name: string, url: string) {
     throw new AppError("URL already exists", 400);
   }
 
-  const endpoint = await prisma.endpoints.create({
+  const endpoint = await prisma.endpoint.create({
     data: {
       name,
       url,
@@ -27,7 +27,7 @@ async function registerEndpoint(name: string, url: string) {
 }
 
 async function getAllEndpoints() {
-  const endpoints = await prisma.endpoints.findMany();
+  const endpoints = await prisma.endpoint.findMany();
 
   return endpoints;
 }
