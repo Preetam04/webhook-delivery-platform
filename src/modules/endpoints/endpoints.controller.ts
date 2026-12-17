@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import * as EndpointServices from "./endpoints.service";
+import { AppError } from "../../utils/app-error";
 
 async function registerEndpoint(
   req: Request,
@@ -8,6 +9,13 @@ async function registerEndpoint(
 ) {
   try {
     const { name, url } = req.body;
+    if (!name) {
+      throw new AppError("Endpoint name should not be empty", 400);
+    }
+
+    if (!url) {
+      throw new AppError("Url should not be empty", 400);
+    }
 
     const endpoint = await EndpointServices.registerEndpoint(name, url);
 
