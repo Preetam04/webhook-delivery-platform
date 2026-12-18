@@ -3,6 +3,8 @@ import redis from "../../infrastructure/redis/redis-client";
 import { AppError } from "../../utils/app-error";
 import { eventTypes } from "../../utils/event-types";
 import { WAITING_QUEUE } from "../../utils/queue-names";
+import { createDeliveries } from "../deliveries/deliveries.services";
+import { getSubscriptionsByEvent } from "../subscriptions/subscription.service";
 import * as EventRepository from "./hooks.repository";
 
 async function registerEvent(
@@ -15,7 +17,11 @@ async function registerEvent(
 
   const event: Event = await EventRepository.registerEvent(type, payload);
 
-  await redis.rPush(WAITING_QUEUE, JSON.stringify(event));
+  const eventSubscribedEndpoints = (
+    await getSubscriptionsByEvent(event.event)
+  ).map((subscriptions) => subscriptions.endpointId);
+
+  const deliveries = await createDeliveries(event.id, eventSubscribedEndpoints);
 
   return event;
 }

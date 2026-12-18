@@ -16,8 +16,9 @@ model Event {
   id String @id @default(uuid())
   event String
   payload Json
-  status Status @default(PENDING)
-  created_At DateTime @default(now())
+  createdAt DateTime @default(now()) @map("created_At")
+
+  deliveries Delivery[]
 }
 
 model Endpoint { 
@@ -25,7 +26,9 @@ model Endpoint {
   name String
   url String @unique
   createdAt DateTime @default(now())
+
   subscription Subscription[]
+  deliveries Delivery[]
 }
 
 model Subscription {
@@ -35,7 +38,23 @@ model Subscription {
   endpoint Endpoint @relation(fields: [endpointId], references: [id])
   createdAt DateTime @default(now())
 
-  @@unique(fields: [endpointId, eventType])
+  @@unique([endpointId, eventType])
+}
+
+
+model Delivery {
+  id String @id @default(uuid())
+  status Status @default(PENDING)
+  eventId String
+  endpointId String
+  attempts Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id])
+  endpoint Endpoint @relation(fields: [endpointId], references: [id])
+  
+  @@unique([eventId, endpointId])
 }
 
 enum Status {

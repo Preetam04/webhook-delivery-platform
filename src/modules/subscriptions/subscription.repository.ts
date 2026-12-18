@@ -39,4 +39,14 @@ async function getAllSubscriptions() {
   return subscriptions;
 }
 
-export { createSubscription, getAllSubscriptions };
+async function getSubscriptionsByEvent(eventType: string) {
+  const subscriptions = await prisma.subscription.findMany({
+    where: {
+      eventType,
+    },
+  });
+
+  return subscriptions;
+}
+
+export { createSubscription, getAllSubscriptions, getSubscriptionsByEvent };

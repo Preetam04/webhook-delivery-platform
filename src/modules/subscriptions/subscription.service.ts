@@ -22,4 +22,15 @@ async function getAllSubscriptions() {
   return subscriptions;
 }
 
-export { createSubscription, getAllSubscriptions };
+async function getSubscriptionsByEvent(eventType: string) {
+  if (!eventTypes.includes(eventType)) {
+    throw new AppError("Not a valid event type", 400);
+  }
+
+  const subscrptions =
+    await SubscriptionRepository.getSubscriptionsByEvent(eventType);
+
+  return subscrptions;
+}
+
+export { createSubscription, getAllSubscriptions, getSubscriptionsByEvent };
