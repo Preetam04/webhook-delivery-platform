@@ -15,4 +15,15 @@ async function createDeliveries(eventId: string, endpoints: string[]) {
   return delieveries;
 }
 
-export { createDeliveries };
+async function waitForNextDelivery() {
+  const delivery = await DeliveriesRepository.waitForNextDelivery();
+
+  return delivery;
+}
+
+async function updateAttempt(deliveryId: string) {
+  const data = await DeliveriesRepository.updateAttempt(deliveryId);
+  return data;
+}
+
+export { createDeliveries, waitForNextDelivery, updateAttempt };

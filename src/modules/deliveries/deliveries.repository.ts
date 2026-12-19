@@ -1,6 +1,8 @@
 import type { Endpoint } from "../../../generated/prisma/client";
 import { prisma } from "../../infrastructure/prisma/prisma-client";
+import redis from "../../infrastructure/redis/redis-client";
 import { AppError } from "../../utils/app-error";
+import { PROCESSING_QUEUE, WAITING_QUEUE } from "../../utils/queue-names";
 
 async function createDeliveries(eventId: string, endpoints: string[]) {
   const eventExists = await prisma.event.findUnique({
@@ -26,4 +28,46 @@ async function createDeliveries(eventId: string, endpoints: string[]) {
   return deliveries;
 }
 
-export { createDeliveries };
+async function waitForNextDelivery() {
+  const deliveryId = await redis.blMove(
+    WAITING_QUEUE,
+    PROCESSING_QUEUE,
+    "LEFT",
+    "RIGHT",
+    10,
+  );
+
+  if (!deliveryId) return null;
+
+  await prisma.delivery.update({
+    where: {
+      id: deliveryId,
+    },
+    data: {
+      status: "IN_PROGRESS",
+    },
+  });
+
+  return deliveryId;
+}
+
+async function updateAttempt(deliveryId: string) {
+  const data = await prisma.delivery.update({
+    where: {
+      id: deliveryId,
+    },
+    data: {
+      attempts: {
+        increment: 1,
+      },
+    },
+    include: {
+      endpoint: true,
+      event: true,
+    },
+  });
+
+  return data;
+}
+
+export { createDeliveries, waitForNextDelivery, updateAttempt };
