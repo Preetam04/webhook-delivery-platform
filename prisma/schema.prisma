@@ -35,7 +35,7 @@ model Subscription {
   id String @id @default(uuid())
   eventType String
   endpointId String
-  endpoint Endpoint @relation(fields: [endpointId], references: [id])
+  endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade) 
   createdAt DateTime @default(now())
 
   @@unique([endpointId, eventType])
@@ -51,8 +51,8 @@ model Delivery {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  event Event @relation(fields: [eventId], references: [id])
-  endpoint Endpoint @relation(fields: [endpointId], references: [id])
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
   
   @@unique([eventId, endpointId])
 }

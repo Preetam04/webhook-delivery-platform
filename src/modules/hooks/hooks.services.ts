@@ -23,6 +23,9 @@ async function registerEvent(
 
   const deliveries = await createDeliveries(event.id, eventSubscribedEndpoints);
 
+  deliveries.forEach((delivery: { id: string }) => {
+    redis.rPush(WAITING_QUEUE, delivery.id);
+  });
   return event;
 }
 

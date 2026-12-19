@@ -13,11 +13,14 @@ async function createDeliveries(eventId: string, endpoints: string[]) {
     throw new AppError("Event does not exists", 400);
   }
 
-  const deliveries = await prisma.delivery.createMany({
+  const deliveries = await prisma.delivery.createManyAndReturn({
     data: endpoints.map((endpoint) => ({
       eventId,
       endpointId: endpoint,
     })),
+    select: {
+      id: true,
+    },
   });
 
   return deliveries;
