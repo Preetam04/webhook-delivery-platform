@@ -1,4 +1,4 @@
-import type { Endpoint } from "../../../generated/prisma/client";
+import type { Status } from "../../../generated/prisma/client";
 import { prisma } from "../../infrastructure/prisma/prisma-client";
 import redis from "../../infrastructure/redis/redis-client";
 import { AppError } from "../../utils/app-error";
@@ -70,4 +70,16 @@ async function updateAttempt(deliveryId: string) {
   return data;
 }
 
-export { createDeliveries, waitForNextDelivery, updateAttempt };
+async function updateStatus(deliveryId: string, status: Status) {
+  // await DeliveriesRepository.updateStatus(deliveryId, status)
+  const data = await prisma.delivery.update({
+    where: {
+      id: deliveryId,
+    },
+    data: {
+      status: status,
+    },
+  });
+}
+
+export { createDeliveries, updateAttempt, updateStatus, waitForNextDelivery };

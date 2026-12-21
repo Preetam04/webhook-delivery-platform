@@ -6,3 +6,7 @@ A tunnel is a program that give a specific port a https address
 
 so no tunnel right now because it' no use for our use case 
 yess it will be important if event are coming from external services like(github etc)
+
+
+IMPORTANT: 
+    redis is storing id's for deliverys not the events

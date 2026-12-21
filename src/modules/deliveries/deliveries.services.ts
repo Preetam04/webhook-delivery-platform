@@ -1,4 +1,4 @@
-import type { Endpoint } from "../../../generated/prisma/client";
+import type { Endpoint, Status } from "../../../generated/prisma/client";
 import { AppError } from "../../utils/app-error";
 import * as DeliveriesRepository from "./deliveries.repository";
 
@@ -26,4 +26,8 @@ async function updateAttempt(deliveryId: string) {
   return data;
 }
 
-export { createDeliveries, waitForNextDelivery, updateAttempt };
+async function updateStatus(deliveryId: string, status: Status) {
+  await DeliveriesRepository.updateStatus(deliveryId, status);
+}
+
+export { createDeliveries, waitForNextDelivery, updateAttempt, updateStatus };

@@ -8,7 +8,7 @@ async function worker() {
   while (true) {
     // get the delivery id
     const deliveryId = await waitForNextDelivery();
-    if (deliveryId === null) throw Error("Delivery Id can't be null");
+    if (!deliveryId) continue;
 
     // update the attempt and get Delivery Data
     const data = await updateAttempt(deliveryId);
@@ -18,7 +18,6 @@ async function worker() {
     await processJob(data);
 
     // acknowledge it and remove from processing
-    // const event =
   }
 }
 
