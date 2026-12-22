@@ -3,7 +3,7 @@ import {
   waitForNextDelivery,
 } from "./src/modules/deliveries/deliveries.services";
 import { getSubscriptionsByEvent } from "./src/modules/subscriptions/subscription.service";
-import { processJob } from "./worker/processDelivery";
+import { processJob } from "./worker/deliveryFunctions";
 
 // const data = await getSubscriptionsByEvent("payment.failed");
 async function temp() {
@@ -11,7 +11,10 @@ async function temp() {
 
   console.log(deliveryId);
 
-  if (deliveryId === null) return;
+  if (deliveryId === null) {
+    console.log(" No deliveries pending");
+    return;
+  }
   const data = await updateAttempt(deliveryId);
 
   // console.log(data);

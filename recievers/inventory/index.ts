@@ -4,8 +4,10 @@ const app = express();
 
 app.use(express.json());
 
-app.post("/api/inventory", (req, res) => {
+app.post("/api/inventory", async (req, res) => {
   const { payload } = req.body;
+
+  await new Promise((res, rej) => setTimeout(res, 1500));
 
   console.log("inventory updated");
 

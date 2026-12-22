@@ -82,4 +82,37 @@ async function updateStatus(deliveryId: string, status: Status) {
   });
 }
 
-export { createDeliveries, updateAttempt, updateStatus, waitForNextDelivery };
+async function getDeliveryData(deliveryId: string) {
+  const delivery = await prisma.delivery.findUnique({
+    where: {
+      id: deliveryId,
+    },
+  });
+
+  return delivery;
+}
+
+async function removeProcessingDelivery(deliveryId: string) {
+  const delivery = await getDeliveryData(deliveryId);
+  if (delivery?.status !== "COMPLETED") {
+    console.log("Delivery not completed");
+    return;
+  }
+
+  const removed = await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+
+  console.log(removed);
+
+  // console.log(`process ${deliveryId} removed`);
+
+  return removed;
+}
+
+export {
+  createDeliveries,
+  updateAttempt,
+  updateStatus,
+  waitForNextDelivery,
+  getDeliveryData,
+  removeProcessingDelivery,
+};

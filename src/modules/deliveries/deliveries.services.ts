@@ -15,10 +15,23 @@ async function createDeliveries(eventId: string, endpoints: string[]) {
   return delieveries;
 }
 
+async function getDeliveryData(deliveryId: string) {
+  if (deliveryId.trim().length === 0) return;
+
+  const delivery = await DeliveriesRepository.getDeliveryData(deliveryId);
+
+  return delivery;
+}
+
 async function waitForNextDelivery() {
   const delivery = await DeliveriesRepository.waitForNextDelivery();
 
   return delivery;
+}
+
+async function removeProcessingDelivery(deliveryId: string) {
+  if (deliveryId.trim().length === 0) return;
+  await DeliveriesRepository.removeProcessingDelivery(deliveryId);
 }
 
 async function updateAttempt(deliveryId: string) {
@@ -30,4 +43,11 @@ async function updateStatus(deliveryId: string, status: Status) {
   await DeliveriesRepository.updateStatus(deliveryId, status);
 }
 
-export { createDeliveries, waitForNextDelivery, updateAttempt, updateStatus };
+export {
+  createDeliveries,
+  waitForNextDelivery,
+  updateAttempt,
+  updateStatus,
+  getDeliveryData,
+  removeProcessingDelivery,
+};

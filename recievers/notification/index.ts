@@ -3,8 +3,10 @@ import express from "express";
 const app = express();
 app.use(express.json());
 
-app.post("/api/notification", (req, res) => {
+app.post("/api/notification", async (req, res) => {
   const { payload } = req.body;
+
+  await new Promise((res, rej) => setTimeout(res, 1500));
 
   console.log("notification updated");
 
