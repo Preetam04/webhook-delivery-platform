@@ -1,26 +1,36 @@
 import {
+  retryEvent,
   updateAttempt,
   waitForNextDelivery,
 } from "../src/modules/deliveries/deliveries.services";
 import { acknowledgeDelivery, processJob } from "./deliveryFunctions";
 
-// async function worker() {
-// }
-while (true) {
-  // get the delivery id
-  const deliveryId = await waitForNextDelivery();
-  if (!deliveryId) continue;
+async function worker() {
+  while (true) {
+    const deliveryId = await waitForNextDelivery();
+    if (!deliveryId) continue;
 
-  // update the attempt and get Delivery Data
-  const data = await updateAttempt(deliveryId);
+    try {
+      // get the delivery id
 
-  // send it for processing
+      // update the attempt and get Delivery Data
+      const data = await updateAttempt(deliveryId);
 
-  await processJob(data);
+      // send it for processing
 
-  // acknowledge it and remove from processing
-  await acknowledgeDelivery(deliveryId);
-  console.log("Acknowledged:", deliveryId);
+      await processJob(data);
+
+      // acknowledge it and remove from processing
+      await acknowledgeDelivery(deliveryId);
+      // console.log("Acknowledged:", deliveryId);
+    } catch (error) {
+      if (error?.name === "ServiceError") {
+        retryEvent(deliveryId);
+      } else {
+        // Add to dead letter queue
+      }
+    }
+  }
 }
 
-// worker();
+worker();

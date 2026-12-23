@@ -43,6 +43,10 @@ async function updateStatus(deliveryId: string, status: Status) {
   await DeliveriesRepository.updateStatus(deliveryId, status);
 }
 
+async function retryEvent(deliveryId: string) {
+  await DeliveriesRepository.retryEvent(deliveryId);
+}
+
 export {
   createDeliveries,
   waitForNextDelivery,
@@ -50,4 +54,5 @@ export {
   updateStatus,
   getDeliveryData,
   removeProcessingDelivery,
+  retryEvent,
 };

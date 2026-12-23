@@ -1,12 +1,9 @@
-import type { JsonValue } from "@prisma/client/runtime/client";
 import type { Delivery, Endpoint, Event } from "../generated/prisma/client";
-import type { Status } from "../generated/prisma/enums";
 import {
-  getDeliveryData,
   removeProcessingDelivery,
   updateStatus,
 } from "../src/modules/deliveries/deliveries.services";
-import { WorkerError } from "../src/utils/worker-error";
+import { ServiceError } from "../src/utils/service-error";
 
 export type Job = {
   event: Event;
@@ -31,7 +28,7 @@ export async function processJob(data: Job) {
   });
 
   if (!response.ok) {
-    throw new WorkerError("Request was not successfull");
+    throw new ServiceError("Request was not successfull");
   }
 
   await updateStatus(data.id, "COMPLETED");
@@ -40,5 +37,5 @@ export async function processJob(data: Job) {
 export async function acknowledgeDelivery(deliveryId: string) {
   const removed = await removeProcessingDelivery(deliveryId);
 
-  console.log(removed);
+  // console.log(removed);
 }

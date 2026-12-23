@@ -7,18 +7,17 @@ import { processJob } from "./worker/deliveryFunctions";
 
 // const data = await getSubscriptionsByEvent("payment.failed");
 async function temp() {
-  const deliveryId = await waitForNextDelivery();
+  const data = await fetch("http://localhost:3001/api/analytics", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      payload: "Some Payload",
+    }),
+  });
 
-  console.log(deliveryId);
-
-  if (deliveryId === null) {
-    console.log(" No deliveries pending");
-    return;
-  }
-  const data = await updateAttempt(deliveryId);
-
-  // console.log(data);
-  processJob(data);
+  console.log(data);
 }
 
 temp();

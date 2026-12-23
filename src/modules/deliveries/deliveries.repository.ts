@@ -101,11 +101,25 @@ async function removeProcessingDelivery(deliveryId: string) {
 
   const removed = await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
 
-  console.log(removed);
+  // console.log(removed);
 
   // console.log(`process ${deliveryId} removed`);
 
   return removed;
+}
+
+async function retryEvent(deliveryId: string) {
+  await prisma.delivery.update({
+    where: {
+      id: deliveryId,
+    },
+    data: {
+      status: "PENDING",
+    },
+  });
+
+  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+  await redis.rPush(WAITING_QUEUE, deliveryId);
 }
 
 export {
@@ -115,4 +129,5 @@ export {
   waitForNextDelivery,
   getDeliveryData,
   removeProcessingDelivery,
+  retryEvent,
 };

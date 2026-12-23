@@ -61,4 +61,5 @@ enum Status {
   PENDING @map("pending")
   IN_PROGRESS @map("in-progress")
   COMPLETED @map("completed")
+  FAILED @map("failed")
 }
