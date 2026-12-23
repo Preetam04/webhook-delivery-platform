@@ -1,4 +1,8 @@
-import type { Endpoint, Status } from "../../../generated/prisma/client";
+import type {
+  Delivery,
+  Endpoint,
+  Status,
+} from "../../../generated/prisma/client";
 import { AppError } from "../../utils/app-error";
 import * as DeliveriesRepository from "./deliveries.repository";
 
@@ -47,6 +51,10 @@ async function retryEvent(deliveryId: string) {
   await DeliveriesRepository.retryEvent(deliveryId);
 }
 
+async function moveToDeadLetterQueue(deliveryId: string) {
+  await DeliveriesRepository.moveToDeadLetterQueue(deliveryId);
+}
+
 export {
   createDeliveries,
   waitForNextDelivery,
@@ -55,4 +63,5 @@ export {
   getDeliveryData,
   removeProcessingDelivery,
   retryEvent,
+  moveToDeadLetterQueue,
 };

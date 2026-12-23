@@ -2,7 +2,11 @@ import type { Status } from "../../../generated/prisma/client";
 import { prisma } from "../../infrastructure/prisma/prisma-client";
 import redis from "../../infrastructure/redis/redis-client";
 import { AppError } from "../../utils/app-error";
-import { PROCESSING_QUEUE, WAITING_QUEUE } from "../../utils/queue-names";
+import {
+  DEAD_LETTER_QUEUE,
+  PROCESSING_QUEUE,
+  WAITING_QUEUE,
+} from "../../utils/queue-names";
 
 async function createDeliveries(eventId: string, endpoints: string[]) {
   const eventExists = await prisma.event.findUnique({
@@ -122,6 +126,20 @@ async function retryEvent(deliveryId: string) {
   await redis.rPush(WAITING_QUEUE, deliveryId);
 }
 
+async function moveToDeadLetterQueue(deliveryId: string) {
+  await prisma.delivery.update({
+    where: {
+      id: deliveryId,
+    },
+    data: {
+      status: "FAILED",
+    },
+  });
+
+  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+  await redis.rPush(DEAD_LETTER_QUEUE, deliveryId);
+}
+
 export {
   createDeliveries,
   updateAttempt,
@@ -130,4 +148,5 @@ export {
   getDeliveryData,
   removeProcessingDelivery,
   retryEvent,
+  moveToDeadLetterQueue,
 };

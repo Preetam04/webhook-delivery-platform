@@ -10,7 +10,7 @@ app.post("/api/analytics", async (req, res) => {
 
   const random = getRandom();
 
-  if (random < 2) {
+  if (random < 9) {
     return res.status(400).json({
       message: "Error was thrown",
     });
