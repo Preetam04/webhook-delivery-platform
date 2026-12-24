@@ -6,6 +6,7 @@
   "scripts": {
     "dev:api": "bun --watch src/index.ts ",
     "dev:worker": "bun --watch  worker/worker.ts ",
+    "scheduler": "bun --watch  worker/scheduler.ts ",
     "reciever:notification": "bun run ./recievers/notification/index.ts",
     "reciever:inventory": "bun run ./recievers/inventory/index.ts",
     "reciever:analytics": "bun run ./recievers/analytics/index.ts",

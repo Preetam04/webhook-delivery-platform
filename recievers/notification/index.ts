@@ -9,11 +9,11 @@ app.post("/api/notification", async (req, res) => {
 
   const random = getRandom();
 
-  if (random < 2) {
-    return res.status(400).json({
-      message: "Error was thrown",
-    });
-  }
+  // if (random < 2) {
+  //   return res.status(400).json({
+  //     message: "Error was thrown",
+  //   });
+  // }
 
   await new Promise((res, rej) => setTimeout(res, 1500));
 

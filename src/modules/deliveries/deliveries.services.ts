@@ -47,12 +47,16 @@ async function updateStatus(deliveryId: string, status: Status) {
   await DeliveriesRepository.updateStatus(deliveryId, status);
 }
 
-async function retryEvent(deliveryId: string) {
-  await DeliveriesRepository.retryEvent(deliveryId);
+async function scheduleRetry(deliveryId: string) {
+  await DeliveriesRepository.scheduleRetry(deliveryId);
 }
 
 async function moveToDeadLetterQueue(deliveryId: string) {
   await DeliveriesRepository.moveToDeadLetterQueue(deliveryId);
+}
+
+async function processDueRetries() {
+  await DeliveriesRepository.processDueRetries();
 }
 
 export {
@@ -62,6 +66,7 @@ export {
   updateStatus,
   getDeliveryData,
   removeProcessingDelivery,
-  retryEvent,
+  scheduleRetry,
   moveToDeadLetterQueue,
+  processDueRetries,
 };

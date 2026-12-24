@@ -6,18 +6,22 @@ import { getSubscriptionsByEvent } from "./src/modules/subscriptions/subscriptio
 import { processJob } from "./worker/deliveryFunctions";
 
 // const data = await getSubscriptionsByEvent("payment.failed");
-async function temp() {
-  const data = await fetch("http://localhost:3001/api/analytics", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      payload: "Some Payload",
-    }),
-  });
+// async function temp() {
+//   const data = await fetch("http://localhost:3001/api/analytics", {
+//     method: "POST",
+//     headers: {
+//       "Content-Type": "application/json",
+//     },
+//     body: JSON.stringify({
+//       payload: "Some Payload",
+//     }),
+//   });
 
-  console.log(data);
-}
+//   console.log(data);
+// }
 
-temp();
+// temp();
+
+// console.log(Math.pow(2, 3) * 1000);
+
+// // console.log("delay: " + (Date.now() + Math.pow(2, 3) * 1000));

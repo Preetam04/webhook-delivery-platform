@@ -1,6 +1,7 @@
+import redis from "../src/infrastructure/redis/redis-client";
+import { scheduleRetry } from "../src/modules/deliveries/deliveries.repository";
 import {
   moveToDeadLetterQueue,
-  retryEvent,
   updateAttempt,
   waitForNextDelivery,
 } from "../src/modules/deliveries/deliveries.services";
@@ -9,6 +10,9 @@ import { acknowledgeDelivery, processJob } from "./deliveryFunctions";
 
 async function worker() {
   while (true) {
+    if (!redis.isReady) {
+      continue;
+    }
     const deliveryId = await waitForNextDelivery();
     if (!deliveryId) continue;
     // update the attempt and get Delivery Data
@@ -25,12 +29,12 @@ async function worker() {
       await acknowledgeDelivery(deliveryId);
       // console.log("Acknowledged:", deliveryId);
     } catch (error) {
-      if (error instanceof ServiceError) {
-        console.log("retry called");
+      if (error instanceof ServiceError || error?.name === "TimeoutError") {
+        // console.log("retry called");
 
         if (data.attempts < 3) {
-          retryEvent(deliveryId);
-          console.log("retry called");
+          scheduleRetry(deliveryId);
+          console.log("retry called: " + deliveryId);
         } else {
           // Add to dead letter queue
           moveToDeadLetterQueue(deliveryId);

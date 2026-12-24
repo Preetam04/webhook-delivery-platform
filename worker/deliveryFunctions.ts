@@ -25,6 +25,7 @@ export async function processJob(data: Job) {
       event: data.event.event,
       payload: event.payload,
     }),
+    signal: AbortSignal.timeout(5000),
   });
 
   if (!response.ok) {

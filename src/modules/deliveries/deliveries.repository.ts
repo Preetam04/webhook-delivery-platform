@@ -5,6 +5,7 @@ import { AppError } from "../../utils/app-error";
 import {
   DEAD_LETTER_QUEUE,
   PROCESSING_QUEUE,
+  RETRY_QUEUE,
   WAITING_QUEUE,
 } from "../../utils/queue-names";
 
@@ -112,8 +113,8 @@ async function removeProcessingDelivery(deliveryId: string) {
   return removed;
 }
 
-async function retryEvent(deliveryId: string) {
-  await prisma.delivery.update({
+async function scheduleRetry(deliveryId: string) {
+  const delivery = await prisma.delivery.update({
     where: {
       id: deliveryId,
     },
@@ -123,7 +124,14 @@ async function retryEvent(deliveryId: string) {
   });
 
   await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
-  await redis.rPush(WAITING_QUEUE, deliveryId);
+  // await redis.rPush(WAITING_QUEUE, deliveryId);
+
+  const delay = Math.pow(2, delivery.attempts) * 1000;
+  const retryAt = Date.now() + delay;
+
+  await redis.zAdd(RETRY_QUEUE, { score: retryAt, value: deliveryId });
+
+  // implement exponential backoff
 }
 
 async function moveToDeadLetterQueue(deliveryId: string) {
@@ -140,6 +148,52 @@ async function moveToDeadLetterQueue(deliveryId: string) {
   await redis.rPush(DEAD_LETTER_QUEUE, deliveryId);
 }
 
+async function processDueRetries() {
+  let script = `
+    local time = redis.call("TIME")
+
+    local currentTime =
+        (tonumber(time[1]) * 1000) +
+        math.floor(tonumber(time[2]) / 1000)
+
+    local deliveries = redis.call(
+        "ZRANGEBYSCORE",
+        KEYS[1],
+        "-inf",
+        currentTime
+    )
+
+    if #deliveries == 0 then
+        return 0
+    end
+    
+
+    for _, deliveryId in ipairs(deliveries) do
+        local removed = redis.call("ZREM", KEYS[1], deliveryId)
+
+        if removed == 1 then
+            redis.call("RPUSH", KEYS[2], deliveryId)
+        end
+    end
+
+    return #deliveries
+  `;
+
+  await redis.sendCommand(["EVAL", script, "2", RETRY_QUEUE, WAITING_QUEUE]);
+
+  // const dueDeliveries = await redis.zRangeWithScores(
+  //   RETRY_QUEUE,
+  //   0,
+  //   Date.now(),
+  // );
+
+  // for (const delivery of dueDeliveries) {
+  //   await redis.zRem(RETRY_QUEUE, delivery.value);
+  //   await redis.rPush(WAITING_QUEUE, delivery.value);
+  //   // console.log("entry added");
+  // }
+}
+
 export {
   createDeliveries,
   updateAttempt,
@@ -147,6 +201,7 @@ export {
   waitForNextDelivery,
   getDeliveryData,
   removeProcessingDelivery,
-  retryEvent,
+  scheduleRetry,
   moveToDeadLetterQueue,
+  processDueRetries,
 };
