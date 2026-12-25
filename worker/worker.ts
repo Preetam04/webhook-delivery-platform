@@ -8,43 +8,48 @@ import {
 import { ServiceError } from "../src/utils/service-error";
 import { acknowledgeDelivery, processJob } from "./deliveryFunctions";
 
-async function worker() {
-  while (true) {
-    if (!redis.isReady) {
-      continue;
-    }
-    const deliveryId = await waitForNextDelivery();
-    if (!deliveryId) continue;
-    // update the attempt and get Delivery Data
-    const data = await updateAttempt(deliveryId);
+async function sleep(ms: number) {
+  await new Promise((resolve, reject) => setTimeout(resolve, ms * 1000));
+}
 
-    try {
-      // get the delivery id
+while (true) {
+  if (!redis.isReady) {
+    console.log("redis not ready");
+    await sleep(2);
+    continue;
+  }
 
-      // send it for processing
+  // console.log("worker running");
+  const deliveryId = await waitForNextDelivery();
+  if (!deliveryId) continue;
+  // update the attempt and get Delivery Data
+  const data = await updateAttempt(deliveryId);
 
-      await processJob(data);
+  try {
+    // get the delivery id
 
-      // acknowledge it and remove from processing
-      await acknowledgeDelivery(deliveryId);
-      // console.log("Acknowledged:", deliveryId);
-    } catch (error) {
-      if (error instanceof ServiceError || error?.name === "TimeoutError") {
-        // console.log("retry called");
+    // send it for processing
 
-        if (data.attempts < 3) {
-          scheduleRetry(deliveryId);
-          console.log("retry called: " + deliveryId);
-        } else {
-          // Add to dead letter queue
-          moveToDeadLetterQueue(deliveryId);
-          console.log("dlq called");
-        }
+    await processJob(data);
+
+    // acknowledge it and remove from processing
+    await acknowledgeDelivery(deliveryId);
+    // console.log("Acknowledged:", deliveryId);
+  } catch (error) {
+    if (error instanceof ServiceError || error?.name === "TimeoutError") {
+      // console.log("retry called");
+
+      if (data.attempts < 3) {
+        scheduleRetry(deliveryId);
+        console.log("retry called: " + deliveryId);
       } else {
-        console.log(error);
+        // Add to dead letter queue
+        moveToDeadLetterQueue(deliveryId);
+        console.log("dlq called");
       }
+    } else {
+      console.log(error);
+      await sleep(2);
     }
   }
 }
-
-worker();
