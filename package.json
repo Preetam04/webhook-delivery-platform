@@ -10,7 +10,8 @@
     "reciever:notification": "bun run ./recievers/notification/index.ts",
     "reciever:inventory": "bun run ./recievers/inventory/index.ts",
     "reciever:analytics": "bun run ./recievers/analytics/index.ts",
-    "recievers": "concurrently \"bun run reciever:notification\" \"bun run reciever:inventory\" \"bun run reciever:analytics\""
+    "recievers": "concurrently \"bun run reciever:notification\" \"bun run reciever:inventory\" \"bun run reciever:analytics\"",
+    "workers": "concurrently \"bun run dev:worker\" \"bun run dev:worker\" \"bun run dev:worker\""
   },
   "devDependencies": {
     "@types/bun": "latest",

@@ -1,7 +1,7 @@
 import { eventTypes } from "./src/utils/event-types";
 
 async function addEvents() {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 25; i++) {
     const random = Math.floor(Math.random() * eventTypes.length);
 
     // console.log(eventTypes[random]);

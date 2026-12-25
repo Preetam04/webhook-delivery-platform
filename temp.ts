@@ -25,3 +25,13 @@ import { processJob } from "./worker/deliveryFunctions";
 // console.log(Math.pow(2, 3) * 1000);
 
 // // console.log("delay: " + (Date.now() + Math.pow(2, 3) * 1000));
+
+import cluster from "cluster";
+
+if (cluster.isPrimary) {
+  for (let i = 0; i < 3; i++) {
+    cluster.fork();
+  }
+} else {
+  console.log("worker: " + process.pid);
+}
