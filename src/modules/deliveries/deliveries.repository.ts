@@ -194,6 +194,13 @@ async function processDueRetries() {
   // }
 }
 
+async function acknowledgeDelivery(deliveryId: string) {
+  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+
+  await redis.zRem("delivery:leases", deliveryId);
+  await redis.hDel("delivery:lease:owners", deliveryId);
+}
+
 export {
   createDeliveries,
   updateAttempt,
@@ -204,4 +211,5 @@ export {
   scheduleRetry,
   moveToDeadLetterQueue,
   processDueRetries,
+  acknowledgeDelivery,
 };

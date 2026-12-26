@@ -2,16 +2,13 @@ import { WorkerRepository } from "./workers-repository";
 
 const workerRepository = new WorkerRepository();
 
-async function updateHeartBeat(name: string) {
-  if (name.trim().length === 0) throw new Error("Worker name can't be empty");
+async function createLease(workerId: string, deliveryId: string) {
+  if (workerId.trim().length === 0) throw Error("WorkerId Required");
+  if (deliveryId.trim().length === 0) throw Error("DeliveryId Required");
 
-  await workerRepository.updateWorkerHeartbeat(name);
+  await workerRepository.createLease(workerId, deliveryId);
+
+  console.log("Lease created");
 }
 
-async function removeHeartbeat(name: string) {
-  if (name.trim().length === 0) throw new Error("Worker name can't be empty");
-
-  await workerRepository.removeWorker(name);
-}
-
-export { updateHeartBeat, removeHeartbeat };
+export { createLease };

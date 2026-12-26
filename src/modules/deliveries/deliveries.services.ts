@@ -59,6 +59,10 @@ async function processDueRetries() {
   await DeliveriesRepository.processDueRetries();
 }
 
+async function acknowledgeDelivery(deliveryId: string) {
+  await DeliveriesRepository.acknowledgeDelivery(deliveryId);
+}
+
 export {
   createDeliveries,
   waitForNextDelivery,
@@ -69,4 +73,5 @@ export {
   scheduleRetry,
   moveToDeadLetterQueue,
   processDueRetries,
+  acknowledgeDelivery,
 };

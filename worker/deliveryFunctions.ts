@@ -34,9 +34,3 @@ export async function processJob(data: Job) {
 
   await updateStatus(data.id, "COMPLETED");
 }
-
-export async function acknowledgeDelivery(deliveryId: string) {
-  const removed = await removeProcessingDelivery(deliveryId);
-
-  // console.log(removed);
-}

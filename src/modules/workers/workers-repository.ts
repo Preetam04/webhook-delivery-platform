@@ -1,12 +1,16 @@
 import redis from "../../infrastructure/redis/redis-client";
 
 export class WorkerRepository {
-  async updateWorkerHeartbeat(name: string) {
-    await redis.hSet("workers:heartbeat", name, Date.now().toString());
-  }
+  async createLease(workerId: string, deliveryId: string) {
+    const lease = Date.now() + 20000;
+    await redis.zAdd("delivery:leases", {
+      score: lease,
+      value: deliveryId,
+    });
 
-  async removeWorker(name: string) {
-    console.log("heartbeat rmoved");
-    await redis.hDel("workers:heartbeat", name);
+    await redis.hSet("delivery:leases:owners", {
+      deliveryId,
+      workerId,
+    });
   }
 }
