@@ -15,6 +15,7 @@ app.post("/api/inventory", async (req, res) => {
     });
   }
 
+  // await new Promise((res, rej) => setTimeout(res, 150000));
   await new Promise((res, rej) => setTimeout(res, 1500));
 
   console.log("inventory updated");

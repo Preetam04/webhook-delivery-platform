@@ -16,6 +16,7 @@ app.post("/api/analytics", async (req, res) => {
     });
   }
 
+  // await new Promise((res, rej) => setTimeout(res, 15000));
   await new Promise((res, rej) => setTimeout(res, 1500));
 
   console.log("Analytics updated");

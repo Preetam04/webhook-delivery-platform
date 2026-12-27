@@ -11,4 +11,13 @@ async function createLease(workerId: string, deliveryId: string) {
   console.log("Lease created");
 }
 
-export { createLease };
+async function updateLease(workerId: string, deliveryId: string) {
+  if (workerId.trim().length === 0) throw Error("WorkerId Required");
+  if (deliveryId.trim().length === 0) throw Error("DeliveryId Required");
+
+  await workerRepository.updateLease(deliveryId, workerId);
+
+  console.log("Lease updated");
+}
+
+export { createLease, updateLease };

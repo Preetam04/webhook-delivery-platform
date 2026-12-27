@@ -195,10 +195,21 @@ async function processDueRetries() {
 }
 
 async function acknowledgeDelivery(deliveryId: string) {
-  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+  const script = `
+   redis.call("LREM", KEYS[1], 1, ARGV[1])
+   redis.call("ZREM", KEYS[2], ARGV[1]) 
+   redis.call("HDEL", KEYS[3], ARGV[1]) 
+  `;
 
-  await redis.zRem("delivery:leases", deliveryId);
-  await redis.hDel("delivery:lease:owners", deliveryId);
+  await redis.sendCommand([
+    "EVAL",
+    script,
+    "3",
+    PROCESSING_QUEUE,
+    "delivery:leases",
+    "delivery:leases:owners",
+    deliveryId,
+  ]);
 }
 
 export {

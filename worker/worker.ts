@@ -9,7 +9,10 @@ import {
 } from "../src/modules/deliveries/deliveries.services";
 import { ServiceError } from "../src/utils/service-error";
 import { processJob } from "./deliveryFunctions";
-import { createLease } from "../src/modules/workers/workers-services";
+import {
+  createLease,
+  updateLease,
+} from "../src/modules/workers/workers-services";
 
 async function sleep(ms: number) {
   await new Promise((resolve, reject) => setTimeout(resolve, ms * 1000));
@@ -52,8 +55,14 @@ async function startWorker() {
 
       // send it for processing
 
+      let leaseInterval: ReturnType<typeof setInterval> | null = null;
+
       try {
         await createLease(workerId, deliveryId);
+
+        leaseInterval = setInterval(() => {
+          updateLease(workerId, deliveryId);
+        }, 10000);
 
         await processJob(data);
 
@@ -77,6 +86,8 @@ async function startWorker() {
         } else {
           throw error;
         }
+      } finally {
+        if (leaseInterval !== null) clearInterval(leaseInterval);
       }
     } catch (error) {
       {
