@@ -53,7 +53,15 @@ export class WorkerRepository {
         },
       });
 
-      if (delivery?.status !== "COMPLETED") {
+      // if (!delivery) {
+      //   await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+      //   await redis.zRem(DELIVERY_LEASES, deliveryId);
+      //   await redis.hDel(DELIVERY_LEASES_OWNERS, deliveryId);
+
+      //   continue;
+      // }
+
+      if (delivery !== null && delivery?.status !== "COMPLETED") {
         if (delivery?.attempts < 3) {
           await prisma.delivery.update({
             where: {

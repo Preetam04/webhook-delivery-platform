@@ -27,8 +27,8 @@ async function getDeliveryData(deliveryId: string) {
   return delivery;
 }
 
-async function waitForNextDelivery() {
-  const delivery = await DeliveriesRepository.waitForNextDelivery();
+async function waitForNextDelivery(workerId: string) {
+  const delivery = await DeliveriesRepository.waitForNextDelivery(workerId);
 
   return delivery;
 }
@@ -43,12 +43,16 @@ async function updateAttempt(deliveryId: string) {
   return data;
 }
 
-async function updateStatus(deliveryId: string, status: Status) {
-  await DeliveriesRepository.updateStatus(deliveryId, status);
+async function updateStatus(
+  deliveryId: string,
+  status: Status,
+  fencingToken: number,
+) {
+  await DeliveriesRepository.updateStatus(deliveryId, status, fencingToken);
 }
 
-async function scheduleRetry(deliveryId: string) {
-  await DeliveriesRepository.scheduleRetry(deliveryId);
+async function scheduleRetry(deliveryId: string, fencingToken: number) {
+  await DeliveriesRepository.scheduleRetry(deliveryId, fencingToken);
 }
 
 async function moveToDeadLetterQueue(deliveryId: string) {
@@ -59,8 +63,15 @@ async function processDueRetries() {
   await DeliveriesRepository.processDueRetries();
 }
 
-async function acknowledgeDelivery(deliveryId: string) {
-  await DeliveriesRepository.acknowledgeDelivery(deliveryId);
+async function acknowledgeDelivery(workerId: string, deliveryId: string) {
+  const acknowleged = await DeliveriesRepository.acknowledgeDelivery(
+    workerId,
+    deliveryId,
+  );
+
+  if (acknowleged === 0) {
+    console.log("Lease lost. Cannot acknowledge delivery.");
+  }
 }
 
 export {

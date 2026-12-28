@@ -17,15 +17,12 @@ async function registerEvent(
 
   const event: Event = await EventRepository.registerEvent(type, payload);
 
-  const eventSubscribedEndpoints = (
-    await getSubscriptionsByEvent(event.event)
-  ).map((subscriptions) => subscriptions.endpointId);
+  // const eventSubscribedEndpoints = (
+  //   await getSubscriptionsByEvent(event.event)
+  // ).map((subscriptions) => subscriptions.endpointId);
 
-  const deliveries = await createDeliveries(event.id, eventSubscribedEndpoints);
+  // const deliveries = await createDeliveries(event.id, eventSubscribedEndpoints);
 
-  deliveries.forEach((delivery: { id: string }) => {
-    redis.rPush(WAITING_QUEUE, delivery.id);
-  });
   return event;
 }
 

@@ -43,31 +43,25 @@ async function startWorker() {
       }
 
       // console.log("worker running");
-      const deliveryId = await waitForNextDelivery();
-      if (!deliveryId) continue;
+      const delivery = await waitForNextDelivery(workerId);
+      if (!delivery) continue;
+
+      const { deliveryId, fencingToken } = delivery;
 
       // update the attempt and get Delivery Data
       const data = await updateAttempt(deliveryId);
 
-      // create Lease
-
-      // get the delivery id
-
-      // send it for processing
-
       let leaseInterval: ReturnType<typeof setInterval> | null = null;
 
       try {
-        await createLease(workerId, deliveryId);
-
         leaseInterval = setInterval(() => {
           updateLease(workerId, deliveryId);
         }, 10000);
 
-        await processJob(data);
+        await processJob(data, fencingToken);
 
         // acknowledge it and remove from processing
-        await acknowledgeDelivery(deliveryId);
+        await acknowledgeDelivery(workerId, deliveryId);
         // console.log("Acknowledged:", deliveryId);
 
         console.log(`${workerId} Finished delivery ${deliveryId}`);
@@ -76,7 +70,7 @@ async function startWorker() {
           // console.log("retry called");
 
           if (data.attempts < 3) {
-            await scheduleRetry(deliveryId);
+            await scheduleRetry(deliveryId, fencingToken);
             console.log(`${workerId} Retry: ${deliveryId}`);
           } else {
             // Add to dead letter queue

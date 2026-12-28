@@ -36,4 +36,4 @@ import { processJob } from "./worker/deliveryFunctions";
 //   console.log("worker: " + process.pid);
 // }
 
-processExpiredLease();
+// processExpiredLease();

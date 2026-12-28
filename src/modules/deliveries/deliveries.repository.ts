@@ -8,6 +8,7 @@ import {
   RETRY_QUEUE,
   WAITING_QUEUE,
 } from "../../utils/queue-names";
+import { createLease } from "../workers/workers-services";
 
 async function createDeliveries(eventId: string, endpoints: string[]) {
   const eventExists = await prisma.event.findUnique({
@@ -25,15 +26,15 @@ async function createDeliveries(eventId: string, endpoints: string[]) {
       eventId,
       endpointId: endpoint,
     })),
-    select: {
-      id: true,
+    include: {
+      event: true,
     },
   });
 
   return deliveries;
 }
 
-async function waitForNextDelivery() {
+async function waitForNextDelivery(workerId: string) {
   const deliveryId = await redis.blMove(
     WAITING_QUEUE,
     PROCESSING_QUEUE,
@@ -44,16 +45,53 @@ async function waitForNextDelivery() {
 
   if (!deliveryId) return null;
 
-  await prisma.delivery.update({
+  const delivery = await prisma.delivery.findUnique({
     where: {
       id: deliveryId,
     },
+  });
+
+  if (
+    !delivery ||
+    delivery?.status === "COMPLETED" ||
+    delivery?.status === "FAILED" ||
+    delivery?.status === "IN_PROGRESS"
+  ) {
+    await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+
+    return null;
+  }
+
+  const claimed = await prisma.delivery.updateMany({
+    where: {
+      id: deliveryId,
+      status: "PENDING",
+    },
     data: {
       status: "IN_PROGRESS",
+      fencingToken: {
+        increment: 1,
+      },
     },
   });
 
-  return deliveryId;
+  if (claimed.count === 0) {
+    await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+    return null;
+  }
+
+  const claimedDelivery = await prisma.delivery.findUnique({
+    where: {
+      id: deliveryId,
+    },
+    select: {
+      fencingToken: true,
+    },
+  });
+
+  await createLease(workerId, deliveryId);
+
+  return { deliveryId, fencingToken: claimedDelivery?.fencingToken };
 }
 
 async function updateAttempt(deliveryId: string) {
@@ -75,16 +113,25 @@ async function updateAttempt(deliveryId: string) {
   return data;
 }
 
-async function updateStatus(deliveryId: string, status: Status) {
+async function updateStatus(
+  deliveryId: string,
+  status: Status,
+  fencingToken: number,
+) {
   // await DeliveriesRepository.updateStatus(deliveryId, status)
-  const data = await prisma.delivery.update({
+  const data = await prisma.delivery.updateMany({
     where: {
       id: deliveryId,
+      fencingToken,
     },
     data: {
       status: status,
     },
   });
+
+  if (data.count === 0) {
+    throw Error("Stale worker: fencing token rejected");
+  }
 }
 
 async function getDeliveryData(deliveryId: string) {
@@ -113,22 +160,38 @@ async function removeProcessingDelivery(deliveryId: string) {
   return removed;
 }
 
-async function scheduleRetry(deliveryId: string) {
-  const delivery = await prisma.delivery.update({
+async function scheduleRetry(deliveryId: string, fencingToken: number) {
+  const updated = await prisma.delivery.updateMany({
     where: {
       id: deliveryId,
+      fencingToken,
+      status: "IN_PROGRESS",
     },
     data: {
       status: "PENDING",
     },
   });
 
-  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+  if (updated.count === 0) {
+    throw Error("Stale worker: retry rejected");
+  }
+
   // await redis.rPush(WAITING_QUEUE, deliveryId);
+
+  const delivery = await prisma.delivery.findUnique({
+    where: {
+      id: deliveryId,
+    },
+  });
+
+  if (!delivery) {
+    throw Error("[Schedule Retry]: Delivery not valid");
+  }
 
   const delay = Math.pow(2, delivery.attempts) * 1000;
   const retryAt = Date.now() + delay;
 
+  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
   await redis.zAdd(RETRY_QUEUE, { score: retryAt, value: deliveryId });
 
   // implement exponential backoff
@@ -194,14 +257,27 @@ async function processDueRetries() {
   // }
 }
 
-async function acknowledgeDelivery(deliveryId: string) {
+async function acknowledgeDelivery(
+  workerId: string,
+  deliveryId: string,
+): Promise<number> {
   const script = `
+    local owner = redis.call("HGET", KEYS[3] ,ARGV[1])
+
+    if owner ~= ARGV[2] then
+      return 0
+    end
+
+
    redis.call("LREM", KEYS[1], 1, ARGV[1])
    redis.call("ZREM", KEYS[2], ARGV[1]) 
    redis.call("HDEL", KEYS[3], ARGV[1]) 
+
+
+   return 1
   `;
 
-  await redis.sendCommand([
+  const result = await redis.sendCommand([
     "EVAL",
     script,
     "3",
@@ -209,7 +285,10 @@ async function acknowledgeDelivery(deliveryId: string) {
     "delivery:leases",
     "delivery:leases:owners",
     deliveryId,
+    workerId,
   ]);
+
+  return Number(result);
 }
 
 export {

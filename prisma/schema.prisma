@@ -13,53 +13,75 @@ datasource db {
 }
 
 model Event {
-  id String @id @default(uuid())
-  event String
-  payload Json
+  id        String   @id @default(uuid())
+  event     String
+  payload   Json
   createdAt DateTime @default(now()) @map("created_At")
 
   deliveries Delivery[]
 }
 
-model Endpoint { 
-  id String @id @default(uuid())
-  name String
-  url String @unique
+model Endpoint {
+  id        String   @id @default(uuid())
+  name      String
+  url       String   @unique
   createdAt DateTime @default(now())
 
   subscription Subscription[]
-  deliveries Delivery[]
+  deliveries   Delivery[]
 }
 
 model Subscription {
-  id String @id @default(uuid())
-  eventType String
+  id         String   @id @default(uuid())
+  eventType  String
   endpointId String
-  endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade) 
-  createdAt DateTime @default(now())
+  endpoint   Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
 
   @@unique([endpointId, eventType])
 }
 
-
 model Delivery {
-  id String @id @default(uuid())
-  status Status @default(PENDING)
-  eventId String
+  id         String   @id @default(uuid())
+  status     Status   @default(PENDING)
+  eventId    String
   endpointId String
-  attempts Int @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  attempts   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   endpoint Endpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
-  
+
+  outbox Outbox[]
+
+  fencingToken Int @default(0)
+
+
   @@unique([eventId, endpointId])
 }
 
+model Outbox {
+  id          String    @id @default(uuid())
+  deliveryId  String
+  eventType   String
+  published   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+
+  @@index([published, createdAt])
+  @@index([deliveryId])
+}
+
+
+
+
 enum Status {
-  PENDING @map("pending")
+  PENDING     @map("pending")
   IN_PROGRESS @map("in-progress")
-  COMPLETED @map("completed")
-  FAILED @map("failed")
+  COMPLETED   @map("completed")
+  FAILED      @map("failed")
 }
