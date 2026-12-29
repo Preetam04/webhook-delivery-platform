@@ -161,38 +161,48 @@ async function removeProcessingDelivery(deliveryId: string) {
 }
 
 async function scheduleRetry(deliveryId: string, fencingToken: number) {
-  const updated = await prisma.delivery.updateMany({
-    where: {
-      id: deliveryId,
-      fencingToken,
-      status: "IN_PROGRESS",
-    },
-    data: {
-      status: "PENDING",
-    },
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.delivery.updateMany({
+      where: {
+        id: deliveryId,
+        fencingToken,
+        status: "IN_PROGRESS",
+      },
+      data: {
+        status: "PENDING",
+      },
+    });
+
+    if (updated.count === 0) {
+      throw Error("Stale worker: retry rejected");
+    }
+
+    // await redis.rPush(WAITING_QUEUE, deliveryId);
+
+    const delivery = await tx.delivery.findUnique({
+      where: {
+        id: deliveryId,
+        fencingToken,
+      },
+    });
+
+    if (!delivery) {
+      throw Error("[Schedule Retry]: Delivery not valid");
+    }
+
+    const delay = Math.pow(2, delivery.attempts) * 1000;
+    const retryAt = new Date(Date.now() + delay);
+
+    const outboxEntry = await tx.outbox.create({
+      data: {
+        deliveryId: delivery.id,
+        type: "DELIVERY_RETRY",
+        availableAt: retryAt,
+      },
+    });
+
+    // add to outbox
   });
-
-  if (updated.count === 0) {
-    throw Error("Stale worker: retry rejected");
-  }
-
-  // await redis.rPush(WAITING_QUEUE, deliveryId);
-
-  const delivery = await prisma.delivery.findUnique({
-    where: {
-      id: deliveryId,
-    },
-  });
-
-  if (!delivery) {
-    throw Error("[Schedule Retry]: Delivery not valid");
-  }
-
-  const delay = Math.pow(2, delivery.attempts) * 1000;
-  const retryAt = Date.now() + delay;
-
-  await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
-  await redis.zAdd(RETRY_QUEUE, { score: retryAt, value: deliveryId });
 
   // implement exponential backoff
 }

@@ -1,3 +1,5 @@
+import { processExpiredLease } from "../src/modules/workers/workers-services";
+
 setInterval(() => {
   // getexpired lease
   // delete the lease
@@ -6,4 +8,7 @@ setInterval(() => {
   // if yes move to DLQ
   // if no reshedule for retry
   // processExpiredLease
+
+  processExpiredLease();
+  console.log("recovery called");
 }, 20000);

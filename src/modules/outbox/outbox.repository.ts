@@ -1,14 +1,14 @@
-import type { Outbox } from "../../../generated/prisma/client";
+import type { Outbox, OutboxType } from "../../../generated/prisma/client";
 import { prisma } from "../../infrastructure/prisma/prisma-client";
 import redis from "../../infrastructure/redis/redis-client";
-import { WAITING_QUEUE } from "../../utils/queue-names";
+import { RETRY_QUEUE, WAITING_QUEUE } from "../../utils/queue-names";
 
 export class OutboxRepository {
-  async addEntry(deliveryId: string, eventType: string) {
+  async addEntry(deliveryId: string, type: OutboxType) {
     await prisma.outbox.create({
       data: {
         deliveryId: deliveryId,
-        eventType: eventType,
+        type: type,
       },
     });
   }
@@ -25,10 +25,21 @@ export class OutboxRepository {
 
   async publishOutboxRecordsToQueue(records: Outbox[]) {
     for (const record of records) {
-      const added = await redis.rPush(WAITING_QUEUE, record.deliveryId);
-
-      if (added < 1) {
-        throw Error("Record not added");
+      if (record.type === "DELIVERY_READY") {
+        const added = await redis.rPush(WAITING_QUEUE, record.deliveryId);
+        if (added < 1) {
+          throw Error("Record not added");
+        }
+      } else if (record.type === "DELIVERY_RETRY") {
+        if (!record.availableAt) {
+          throw Error("Retry record is missing availableAt");
+        }
+        await redis.zAdd(RETRY_QUEUE, {
+          score: record.availableAt?.getTime(),
+          value: record.deliveryId,
+        });
+      } else {
+        throw Error(`Unsupported Outbox type: ${record.type}`);
       }
 
       await prisma.outbox.update({
@@ -39,8 +50,6 @@ export class OutboxRepository {
           published: true,
         },
       });
-
-      console.log("Record added");
     }
   }
 }

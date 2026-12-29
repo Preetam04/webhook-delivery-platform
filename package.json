@@ -7,12 +7,13 @@
     "dev:api": "bun --watch src/index.ts ",
     "dev:worker": "bun --watch  worker/worker.ts ",
     "scheduler:retry": "bun --watch  worker/retryScheduler.ts ",
-    "scheduler:outbox": "bun --watch  worker/outboxScheduler.ts ",
+    "publisher:outbox": "bun --watch  worker/outboxPublisher.ts ",
     "reciever:notification": "bun run  --watch ./recievers/notification/index.ts",
     "reciever:inventory": "bun run --watch ./recievers/inventory/index.ts",
     "reciever:analytics": "bun run --watch ./recievers/analytics/index.ts",
     "recievers": "concurrently \"bun run  reciever:notification\" \"bun run reciever:inventory\" \"bun run reciever:analytics\"",
-    "workers": "concurrently \"bun run dev:worker\" \"bun run dev:worker\" \"bun run dev:worker\""
+    "workers": "concurrently \"bun run dev:worker\" \"bun run dev:worker\" \"bun run dev:worker\"",
+    "recovery:lease": "bun run --watch worker/leaseRecovery.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

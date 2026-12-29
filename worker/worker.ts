@@ -48,6 +48,8 @@ async function startWorker() {
 
       const { deliveryId, fencingToken } = delivery;
 
+      if (!deliveryId || !fencingToken) continue;
+
       // update the attempt and get Delivery Data
       const data = await updateAttempt(deliveryId);
 

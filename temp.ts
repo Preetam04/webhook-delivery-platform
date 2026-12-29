@@ -1,3 +1,4 @@
+import { prisma } from "./src/infrastructure/prisma/prisma-client";
 import {
   updateAttempt,
   waitForNextDelivery,
@@ -37,3 +38,8 @@ import { processJob } from "./worker/deliveryFunctions";
 // }
 
 // processExpiredLease();
+
+// const delay = Math.pow(2, 3) * 1000;
+// const retryAt = new Date(Date.now() + delay);
+
+// console.log(retryAt.getTime());

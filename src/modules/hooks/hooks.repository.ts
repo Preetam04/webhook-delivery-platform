@@ -37,8 +37,8 @@ async function registerEvent(
 
     await tx.outbox.createMany({
       data: deliveries.map((delivery) => ({
-        eventType: event.event,
         deliveryId: delivery.id,
+        type: "DELIVERY_READY",
       })),
     });
 

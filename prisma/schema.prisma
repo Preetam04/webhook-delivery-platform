@@ -64,7 +64,8 @@ model Delivery {
 model Outbox {
   id          String    @id @default(uuid())
   deliveryId  String
-  eventType   String
+  type OutboxType
+  availableAt DateTime?
   published   Boolean   @default(false)
   createdAt   DateTime  @default(now())
   publishedAt DateTime?
@@ -77,6 +78,13 @@ model Outbox {
 }
 
 
+
+enum OutboxType {
+  DELIVERY_READY
+  DELIVERY_RETRY
+  DELIVERY_FAILED
+  DELIVERY_RECOVERED
+}
 
 
 enum Status {

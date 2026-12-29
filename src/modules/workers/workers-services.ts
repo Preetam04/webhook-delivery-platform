@@ -20,4 +20,8 @@ async function updateLease(workerId: string, deliveryId: string) {
   console.log("Lease updated");
 }
 
-export { createLease, updateLease };
+async function processExpiredLease() {
+  await workerRepository.processExpiredLease();
+}
+
+export { createLease, updateLease, processExpiredLease };

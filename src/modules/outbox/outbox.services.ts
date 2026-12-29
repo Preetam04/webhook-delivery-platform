@@ -1,18 +1,16 @@
-import type { Outbox } from "../../../generated/prisma/client";
+import type { Outbox, OutboxType } from "../../../generated/prisma/client";
 import { eventTypes } from "../../utils/event-types";
 import { OutboxRepository } from "./outbox.repository";
 
 const outboxRepository = new OutboxRepository();
 
-async function addEntry(deliveryId: string, eventType: string) {
+async function addEntry(deliveryId: string, type: OutboxType) {
   if (deliveryId.trim().length === 0)
     throw Error("[Outbox Error]: Delivery Id can't be null");
-  if (eventType.trim().length === 0)
+  if (type.trim().length === 0)
     throw Error("[Outbox Error]: Event Type can't be null");
-  if (!eventTypes.includes(eventType))
-    throw Error("[Outbox Error]: Event Type not valid");
 
-  await outboxRepository.addEntry(deliveryId, eventType);
+  await outboxRepository.addEntry(deliveryId, type);
 }
 
 async function getUnpublishedOutboxRecords() {
@@ -25,7 +23,7 @@ export async function publishOutboxRecordsToQueue(records: Outbox[]) {
   await outboxRepository.publishOutboxRecordsToQueue(records);
 }
 
-export async function startOutboxScheduler() {
+async function startOutboxPublisher() {
   setInterval(async () => {
     try {
       const records = await getUnpublishedOutboxRecords();
@@ -39,4 +37,4 @@ export async function startOutboxScheduler() {
   }, 1000);
 }
 
-export { addEntry, fetchUnpublishedOutboxRecord };
+export { addEntry, getUnpublishedOutboxRecords, startOutboxPublisher };

@@ -38,57 +38,75 @@ export class WorkerRepository {
   }
 
   async processExpiredLease() {
-    const expiredLeases = await redis.zRangeByScore(
+    let leaseScript = `
+      local time = redis.call("TIME")
+
+      local currentTime = (tonumber(time[1]) * 1000) + math.floor(tonumber(time[2]) / 1000)
+
+      local leases = redis.call(ZRANGEBYSCORE, KEYS[1], "-inf", currentTime)  
+
+      local claimed = {}
+
+      for _ deliveryId from ipairs[leases] do
+        local res = redis.call("ZREM", KEYS[1], deliveryId)
+
+        if res == 1  then 
+          redis.call("HDEL", KEYS[2], deliveryId)
+          table.insert(claimed, deliveryId)
+        end
+
+      end
+
+      return claimed
+    `;
+
+    const expiredLeases = await redis.sendCommand([
+      "EVAL",
+      leaseScript,
+      "2",
       DELIVERY_LEASES,
-      "-inf",
-      Date.now(),
-    );
+      DELIVERY_LEASES_OWNERS,
+    ]);
+
+    if (!Array.isArray(expiredLeases)) return;
 
     if (expiredLeases.length === 0) return;
 
     for (let deliveryId of expiredLeases) {
-      const delivery = await prisma.delivery.findFirst({
-        where: {
-          id: deliveryId,
-        },
+      await prisma.$transaction(async (tx) => {
+        const delivery = await tx.delivery.findUnique({
+          where: {
+            id: deliveryId,
+          },
+        });
+
+        if (!delivery || delivery.status === "COMPLETED") {
+          return;
+        }
+
+        const isRetryable = delivery.attempts < 3;
+
+        const update = await tx.delivery.updateMany({
+          where: {
+            id: delivery.id,
+            status: "IN_PROGRESS",
+          },
+          data: {
+            status: isRetryable ? "IN_PROGRESS" : "FAILED",
+          },
+        });
+
+        if (update.count === 0) return;
+
+        await tx.outbox.create({
+          data: {
+            deliveryId: deliveryId,
+            type: isRetryable ? "DELIVERY_RECOVERED" : "DELIVERY_FAILED",
+          },
+        });
       });
 
-      // if (!delivery) {
-      //   await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
-      //   await redis.zRem(DELIVERY_LEASES, deliveryId);
-      //   await redis.hDel(DELIVERY_LEASES_OWNERS, deliveryId);
-
-      //   continue;
-      // }
-
-      if (delivery !== null && delivery?.status !== "COMPLETED") {
-        if (delivery?.attempts < 3) {
-          await prisma.delivery.update({
-            where: {
-              id: deliveryId,
-            },
-            data: {
-              status: "PENDING",
-            },
-          });
-
-          await redis.rPush(WAITING_QUEUE, deliveryId);
-        } else {
-          await prisma.delivery.update({
-            where: {
-              id: deliveryId,
-            },
-            data: {
-              status: "FAILED",
-            },
-          });
-          await redis.rPush(DEAD_LETTER_QUEUE, deliveryId);
-        }
-      }
-
       await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
-      await redis.zRem(DELIVERY_LEASES, deliveryId);
-      await redis.hDel(DELIVERY_LEASES_OWNERS, deliveryId);
     }
   }
 }
