@@ -16,8 +16,8 @@ app.post("/api/notification", async (req, res) => {
   // }
 
   // return res.status(500)
-  // await new Promise((res, rej) => setTimeout(res, 15000));
-  await new Promise((res, rej) => setTimeout(res, 1500));
+  await new Promise((res, rej) => setTimeout(res, 15000));
+  // await new Promise((res, rej) => setTimeout(res, 1500));
 
   console.log("notification updated");
 

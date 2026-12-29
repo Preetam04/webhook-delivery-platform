@@ -46,9 +46,9 @@ export class OutboxRepository {
           value: record.deliveryId,
         });
 
-        if (added < 1) {
-          throw Error("Record not added to retry queue");
-        }
+        // if (added < 1) {
+        //   throw Error("Record not added to retry queue");
+        // }
       } else if (record.type === "DELIVERY_FAILED") {
         const added = await redis.rPush(DEAD_LETTER_QUEUE, record.deliveryId);
 

@@ -51,7 +51,7 @@ async function startWorker() {
       if (!deliveryId || !fencingToken) continue;
 
       // update the attempt and get Delivery Data
-      const data = await updateAttempt(deliveryId);
+      const data = await updateAttempt(deliveryId, fencingToken);
 
       let leaseInterval: ReturnType<typeof setInterval> | null = null;
 

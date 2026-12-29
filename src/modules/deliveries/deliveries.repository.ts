@@ -94,10 +94,11 @@ async function waitForNextDelivery(workerId: string) {
   return { deliveryId, fencingToken: claimedDelivery?.fencingToken };
 }
 
-async function updateAttempt(deliveryId: string) {
+async function updateAttempt(deliveryId: string, fencingToken: number) {
   const data = await prisma.delivery.update({
     where: {
       id: deliveryId,
+      fencingToken,
     },
     data: {
       attempts: {

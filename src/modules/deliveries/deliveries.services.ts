@@ -38,8 +38,11 @@ async function removeProcessingDelivery(deliveryId: string) {
   await DeliveriesRepository.removeProcessingDelivery(deliveryId);
 }
 
-async function updateAttempt(deliveryId: string) {
-  const data = await DeliveriesRepository.updateAttempt(deliveryId);
+async function updateAttempt(deliveryId: string, fencingToken: number) {
+  const data = await DeliveriesRepository.updateAttempt(
+    deliveryId,
+    fencingToken,
+  );
   return data;
 }
 

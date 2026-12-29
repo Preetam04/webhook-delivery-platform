@@ -38,36 +38,11 @@ export class WorkerRepository {
   }
 
   async processExpiredLease() {
-    let leaseScript = `
-      local time = redis.call("TIME")
-
-      local currentTime = (tonumber(time[1]) * 1000) + math.floor(tonumber(time[2]) / 1000)
-
-      local leases = redis.call("ZRANGEBYSCORE", KEYS[1], "-inf", currentTime)  
-
-      local claimed = {}
-
-      for _, deliveryId in ipairs(leases) do
-        local res = redis.call("ZREM", KEYS[1], deliveryId)
-
-        if res == 1 then
-          redis.call("HDEL", KEYS[2], deliveryId)
-          table.insert(claimed, deliveryId)
-        end
-      end
-
-      return claimed
-    `;
-
-    const expiredLeases = await redis.sendCommand([
-      "EVAL",
-      leaseScript,
-      "2",
+    const expiredLeases = await redis.zRangeByScore(
       DELIVERY_LEASES,
-      DELIVERY_LEASES_OWNERS,
-    ]);
-
-    if (!Array.isArray(expiredLeases)) return;
+      "-inf",
+      Date.now(),
+    );
 
     if (expiredLeases.length === 0) return;
 
@@ -107,8 +82,23 @@ export class WorkerRepository {
           },
         });
       });
+      const cleanupScript = `
+        redis.call("ZREM", KEYS[1], ARGV[1])
+        redis.call("HDEL", KEYS[2], ARGV[1])
+        redis.call("LREM", KEYS[3], 1, ARGV[1])
 
-      await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
+        return 1
+      `;
+
+      await redis.sendCommand([
+        "EVAL",
+        cleanupScript,
+        "3",
+        DELIVERY_LEASES,
+        DELIVERY_LEASES_OWNERS,
+        PROCESSING_QUEUE,
+        deliveryId,
+      ]);
     }
   }
 }
