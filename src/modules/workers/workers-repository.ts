@@ -43,18 +43,17 @@ export class WorkerRepository {
 
       local currentTime = (tonumber(time[1]) * 1000) + math.floor(tonumber(time[2]) / 1000)
 
-      local leases = redis.call(ZRANGEBYSCORE, KEYS[1], "-inf", currentTime)  
+      local leases = redis.call("ZRANGEBYSCORE", KEYS[1], "-inf", currentTime)  
 
       local claimed = {}
 
-      for _ deliveryId from ipairs[leases] do
+      for _, deliveryId in ipairs(leases) do
         local res = redis.call("ZREM", KEYS[1], deliveryId)
 
-        if res == 1  then 
+        if res == 1 then
           redis.call("HDEL", KEYS[2], deliveryId)
           table.insert(claimed, deliveryId)
         end
-
       end
 
       return claimed
@@ -92,16 +91,19 @@ export class WorkerRepository {
             status: "IN_PROGRESS",
           },
           data: {
-            status: isRetryable ? "IN_PROGRESS" : "FAILED",
+            status: isRetryable ? "PENDING" : "FAILED",
           },
         });
 
         if (update.count === 0) return;
 
+        const delay = Math.pow(2, delivery.attempts) * 1000;
+        const retryAt = new Date(Date.now() + delay);
         await tx.outbox.create({
           data: {
             deliveryId: deliveryId,
             type: isRetryable ? "DELIVERY_RECOVERED" : "DELIVERY_FAILED",
+            availableAt: retryAt,
           },
         });
       });

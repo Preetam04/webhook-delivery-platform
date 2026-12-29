@@ -55,8 +55,8 @@ async function scheduleRetry(deliveryId: string, fencingToken: number) {
   await DeliveriesRepository.scheduleRetry(deliveryId, fencingToken);
 }
 
-async function moveToDeadLetterQueue(deliveryId: string) {
-  await DeliveriesRepository.moveToDeadLetterQueue(deliveryId);
+async function moveToDeadLetterQueue(deliveryId: string, fencingToken: number) {
+  await DeliveriesRepository.moveToDeadLetterQueue(deliveryId, fencingToken);
 }
 
 async function processDueRetries() {

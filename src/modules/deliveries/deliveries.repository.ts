@@ -123,6 +123,7 @@ async function updateStatus(
     where: {
       id: deliveryId,
       fencingToken,
+      status: "IN_PROGRESS",
     },
     data: {
       status: status,
@@ -207,18 +208,32 @@ async function scheduleRetry(deliveryId: string, fencingToken: number) {
   // implement exponential backoff
 }
 
-async function moveToDeadLetterQueue(deliveryId: string) {
-  await prisma.delivery.update({
-    where: {
-      id: deliveryId,
-    },
-    data: {
-      status: "FAILED",
-    },
+async function moveToDeadLetterQueue(deliveryId: string, fencingToken: number) {
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.delivery.updateMany({
+      where: {
+        id: deliveryId,
+        status: "IN_PROGRESS",
+        fencingToken,
+      },
+      data: {
+        status: "FAILED",
+      },
+    });
+
+    if (updated.count === 0) {
+      throw Error("Delivery could not be marked as failed");
+    }
+
+    await tx.outbox.create({
+      data: {
+        deliveryId,
+        type: "DELIVERY_FAILED",
+      },
+    });
   });
 
   await redis.lRem(PROCESSING_QUEUE, 1, deliveryId);
-  await redis.rPush(DEAD_LETTER_QUEUE, deliveryId);
 }
 
 async function processDueRetries() {

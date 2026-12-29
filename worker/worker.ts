@@ -76,7 +76,7 @@ async function startWorker() {
             console.log(`${workerId} Retry: ${deliveryId}`);
           } else {
             // Add to dead letter queue
-            await moveToDeadLetterQueue(deliveryId);
+            await moveToDeadLetterQueue(deliveryId, fencingToken);
             console.log(`${workerId} DLQ: ${deliveryId}`);
           }
         } else {
