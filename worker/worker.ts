@@ -17,19 +17,7 @@ import {
 async function sleep(ms: number) {
   await new Promise((resolve, reject) => setTimeout(resolve, ms * 1000));
 }
-const workerId = `WORKER:[${process.pid}]`;
-
-async function gracefulShutdown() {
-  console.log(workerId + "shutting down");
-
-  try {
-    console.log(`WORKER[${workerId}] heartbeat removed`);
-  } catch (error) {
-    console.error("Heartbeat removal failed:", error);
-  } finally {
-    process.exit(0);
-  }
-}
+const workerId = `WORKER:[${crypto.randomUUID()}]`;
 
 async function startWorker() {
   console.log(`${workerId}  starting execution`);

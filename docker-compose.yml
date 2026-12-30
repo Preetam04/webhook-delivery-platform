@@ -11,6 +11,12 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   redis:
     image: redis:7-alpine
@@ -36,6 +42,103 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+
+  reciever_analytics:
+    build:
+      context: .
+      dockerfile: docker/recievers/DockerFile.reciever.Analytics
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+
+  reciever_inventory:
+    build:
+      context: .
+      dockerfile: docker/recievers/DockerFile.reciever.Inventory
+    ports:
+      - "3002:3002"
+    restart: unless-stopped
+
+  reciever_notification:
+    build:
+      context: .
+      dockerfile: docker/recievers/DockerFile.reciever.Notification
+    ports:
+      - "3003:3003"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/DockerFile.api
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL= redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/mydb?schema=public
+      - PORT=8000
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/DockerFile.worker
+    environment:
+      - REDIS_URL= redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/mydb?schema=public
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  publisher:
+    build:
+      context: .
+      dockerfile: docker/DockerFile.publisher
+    environment:
+      - REDIS_URL= redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/mydb?schema=public
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  retry_scheduler:
+    build:
+      context: .
+      dockerfile: docker/DockerFile.retry_scheduler
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/mydb?schema=public
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  lease_recovery:
+    build:
+      context: .
+      dockerfile: docker\Dockerfile.lease_recovery
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:mysecretpassword@postgres:5432/mydb?schema=public
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres_data:
